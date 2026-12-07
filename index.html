@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>귀로 1 · 한 문장씩 말하기 연습</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#fff; --line:#e5e7eb; --text:#111827; --sub:#4b5563; --mute:#6b7280;
+  --py:#1A3D8F; --tagbg:#fee2e2; --tagtx:#C0392B; --btn:#475569; --btnhover:#334155; --accent:#2563eb;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#f1f5f9; --sub:#cbd5e1; --mute:#94a3b8;
+    --py:#93c5fd; --tagbg:#4c1d1d; --tagtx:#fca5a5; --btn:#64748b; --btnhover:#94a3b8; --accent:#60a5fa;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 70px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:16px}
+h1{font-size:1.4rem;margin:0 0 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row + .row{margin-top:8px}
+button,select{font:inherit;font-size:.95rem}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{padding:9px 12px;white-space:nowrap;border:0;background:var(--card);color:var(--text);cursor:pointer}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.tbtn{padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}
+.tbtn.on{background:#f59e0b;border-color:#f59e0b;color:#fff;font-weight:700}
+select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+.hint{color:var(--mute);font-size:.85rem;margin:12px 0 0}
+.info{display:flex;justify-content:space-between;color:var(--mute);font-size:.9rem;margin:0 4px 10px;flex-wrap:wrap;gap:6px}
+
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px 16px;margin-bottom:12px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer;position:relative}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.no{background:var(--tagbg);color:var(--tagtx);font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:6px;border:0;cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:3px}
+.no.copied{background:var(--accent);color:#fff}
+.left{display:flex;align-items:center;gap:6px}
+.meta{font-weight:700;color:#0866ff;text-decoration:none;padding:5px 10px;font-size:.9rem}
+.meta.copied{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:.92rem;font-weight:600;opacity:0;
+  pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.say{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.9rem}
+.say:hover{border-color:var(--accent);color:var(--accent)}
+.cn{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:1.45rem;line-height:1.55;font-weight:500}
+.py{color:var(--py);font-size:1.05rem;margin-top:4px}
+.ko{color:var(--sub);font-size:1rem;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.cn,.py,.ko{transition:filter .15s}
+.hidden{filter:blur(9px);user-select:none}
+.peek{display:none;color:var(--mute);font-size:.8rem;margin-top:8px}
+.item.hide .peek{display:block}
+
+.done{border:1px solid #86efac;background:#f0fdf4;color:#15803d;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.9rem;font-weight:600}
+.done.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.btns{display:flex;gap:6px}
+.item.isdone{opacity:.6}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.pager{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pager button{min-width:40px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}
+.pager button.cur{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager .dots{color:var(--mute)}
+
+/* 카드(한 장씩) */
+.card{min-height:300px;display:flex;flex-direction:column;justify-content:center;padding:26px 22px}
+.card .cn{font-size:1.9rem}
+.card .py{font-size:1.2rem}
+.card .ko{font-size:1.15rem}
+.nav{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.nav button{flex:1;max-width:220px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;cursor:pointer}
+.nav button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 4px 12px}
+.prog i{display:block;height:100%;background:var(--accent);width:0}
+@media (max-width:560px){ h1{font-size:1.2rem} .cn{font-size:1.3rem} .card .cn{font-size:1.6rem} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>🎬 귀로 1 · 한 문장씩 말하기 연습</h1>
+    <div class="row">
+      <div class="seg" id="modeSeg">
+        <button data-m="all">전체</button>
+        <button data-m="ko">한글 → 중국어</button>
+        <button data-m="cn">중국어 → 한글</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="seg" id="viewSeg">
+        <button data-v="list">📋 목록</button>
+        <button data-v="card">🃏 한 장씩</button>
+      </div>
+      <select id="rangeSel" aria-label="범위"></select>
+      <button class="tbtn" id="shuffleBtn" type="button">🔀 섞기</button>
+      <button class="tbtn" id="doneBtn" type="button">🙈 외운 것 가리기</button>
+    </div>
+    <p class="hint">💡 “한글 → 중국어”에서는 중국어·병음이 가려져요. 한글을 보고 중국어로 말한 뒤 문장을 누르면 정답이 보여요. 🔊를 누르면 중국어 발음을 들을 수 있어요.<br>📋 번호를 누르면 중국어 문장 + “1. 문법 2. 단어”가 복사되고, meta를 누르면 같은 내용이 복사되면서 Meta AI가 열려요.<br>✅ 외웠으면 “외웠음”을 누르세요. 외운 문장은 가려지고, 남은 문장만 연습해요. 주황 버튼(외운 것 가리는 중)을 누르면 외운 문장도 다시 보이고, “다시 외우기”로 되돌릴 수 있어요.</p>
+  </div>
+  <div id="main"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const DATA = [["1-1", "不好意思啊，是干净的，刚打的水。", "bù hǎoyìsi a, shì gānjìng de, gāng dǎ de shuǐ.", "미안해요, 깨끗한 물이에요, 방금 떠 온 거예요."], ["1-2", "对不起啊，实在对不起。", "duìbuqǐ a, shízài duìbuqǐ.", "미안해요, 정말 죄송해요."], ["2", "没事儿没事儿。", "méishìr méishìr.", "괜찮아요, 괜찮아요."], ["3-1", "哎，这不是晨哥吗？", "āi, zhè bú shì Chén gē ma?", "어, 저 사람 천 형 아니야?"], ["3-2", "对啊，是他。", "duì a, shì tā.", "맞아, 그 사람이야."], ["3-3", "怎么了，你们熟啊？", "zěnme le, nǐmen shú a?", "왜, 둘이 친해?"], ["4-1", "还行吧。", "hái xíng ba.", "그럭저럭."], ["4-2", "我听说他在边疆，唉，他回来了？", "wǒ tīngshuō tā zài biānjiāng, āi, tā huílai le?", "변방에 있다고 들었는데, 돌아왔어?"], ["4-3", "现在在干这个？", "xiànzài zài gàn zhège?", "지금 이 일을 해?"], ["5-1", "不是。", "bú shì.", "아니야."], ["5-2", "哎，小超啊，你家老板儿子回来没有啊？", "āi, Xiǎo Chāo a, nǐ jiā lǎobǎn érzi huílai méiyǒu a?", "어이 샤오차오, 너희 사장님 아들 돌아왔어?"], ["5-3", "回来了，就在旁边儿加油站呢。", "huílai le, jiù zài pángbiānr jiāyóuzhàn ne.", "돌아왔어요, 바로 옆 주유소에 있어요."], ["5-4", "行，知道了。", "xíng, zhīdào le.", "그래, 알았어."], ["6", "你还记得我是谁吗？", "nǐ hái jìde wǒ shì shéi ma?", "내가 누군지 아직 기억해?"], ["7-1", "记得，归晓。", "jìde, Guī Xiǎo.", "기억하지, 구이샤오."], ["7-2", "我当然记得你。", "wǒ dāngrán jìde nǐ.", "당연히 기억하지."], ["8-1", "哎，晨哥，怎么在加油站？", "āi, Chén gē, zěnme zài jiāyóuzhàn?", "어, 천 형, 왜 주유소에 있어요?"], ["8-2", "有任务？", "yǒu rènwu?", "임무 있어요?"], ["9-1", "加油站能有什么任务？", "jiāyóuzhàn néng yǒu shénme rènwu?", "주유소에 무슨 임무가 있겠어?"], ["9-2", "等人。", "děng rén.", "사람 기다려."], ["9-3", "哎，晚上你哥来找我一趟。", "āi, wǎnshang nǐ gē lái zhǎo wǒ yí tàng.", "아, 저녁에 너희 형 나 좀 보러 오라고 해."], ["10", "我哥在老沟，过两天让他过去。", "wǒ gē zài Lǎogōu, guò liǎng tiān ràng tā guòqu.", "형은 라오거우에 있어요. 며칠 뒤에 가라고 할게요."], ["11-1", "那我过两天再找你。", "nà wǒ guò liǎng tiān zài zhǎo nǐ.", "그럼 며칠 뒤에 다시 찾아갈게."], ["11-2", "走了。", "zǒu le.", "간다."], ["12", "啊？不会是前女友吧？", "a? bú huì shì qián nǚyǒu ba?", "어? 설마 전 여자친구야?"], ["13", "不是。", "bú shì.", "아니야."], ["14", "为你好。", "wèi nǐ hǎo.", "널 위해서야."], ["15", "哎，黄天，我是归晓。", "āi, Huáng Tiān, wǒ shì Guī Xiǎo.", "어, 황톈, 나 구이샤오야."], ["16", "啊，归晓啊。", "a, Guī Xiǎo a.", "아, 구이샤오구나."], ["17", "我今天看见你哥了。", "wǒ jīntiān kànjiàn nǐ gē le.", "나 오늘 너희 형 봤어."], ["18-1", "你见到我表哥啦？", "nǐ jiàndào wǒ biǎogē la?", "우리 사촌 형을 봤다고?"], ["18-2", "我妈都不知道他回来，你怎么见到的？", "wǒ mā dōu bù zhīdào tā huílai, nǐ zěnme jiàndào de?", "우리 엄마도 형이 돌아온 걸 모르는데, 어떻게 봤어?"], ["19-1", "就是下午在加油站碰到他和几个应该是同事吧，没聊两句。", "jiùshì xiàwǔ zài jiāyóuzhàn pèngdào tā hé jǐ ge yīnggāi shì tóngshì ba, méi liáo liǎng jù.", "오후에 주유소에서 우연히 만났어. 동료 몇 명이랑 있었는데 몇 마디 못 했어."], ["19-2", "你有他电话吗？", "nǐ yǒu tā diànhuà ma?", "너 그 사람 전화번호 있어?"], ["19-3", "哎，你觉不觉得我们特有缘？", "āi, nǐ jué bu juéde wǒmen tè yǒuyuán?", "야, 우리 정말 인연 같지 않아?"], ["20", "怎么看出来的？", "zěnme kàn chūlai de?", "어떻게 알았는데?"], ["21-1", "你看，你的名字最后一个字是“晨”，我是“晓”，“晨晓”就是早晨的日光，很配吧？", "nǐ kàn, nǐ de míngzi zuìhòu yí ge zì shì \"chén\", wǒ shì \"xiǎo\", \"chénxiǎo\" jiùshì zǎochén de rìguāng, hěn pèi ba?", "봐, 네 이름 마지막 글자는 '천(晨)'이고 나는 '샤오(晓)'잖아. '천샤오(晨晓)'는 새벽 햇빛이라는 뜻이야. 잘 어울리지?"], ["21-2", "你怎么不开车来？", "nǐ zěnme bù kāichē lái?", "왜 차 안 타고 왔어?"], ["22", "开车太显眼。", "kāichē tài xiǎnyǎn.", "차를 타면 너무 눈에 띄어."], ["23", "走了嘛。", "zǒu le ma.", "가자."], ["24", "走了。嗯。", "zǒu le. ńg.", "가자. 응."], ["25", "还好没被看见。", "hái hǎo méi bèi kànjiàn.", "다행히 안 들켰네."], ["26", "怕别人看见？", "pà biérén kànjiàn?", "남들이 볼까 봐 겁나?"], ["27-1", "不怕啊，有什么好怕的。", "bú pà a, yǒu shénme hǎo pà de.", "안 겁나, 뭐가 겁나."], ["27-2", "你想什么呢？", "nǐ xiǎng shénme ne?", "무슨 생각 해?"], ["27-3", "我都说了半天了，你都不理我。", "wǒ dōu shuō le bàntiān le, nǐ dōu bù lǐ wǒ.", "한참 얘기했는데 대꾸도 안 하고."], ["28", "我在想你的衣服是怎么弄湿的。", "wǒ zài xiǎng nǐ de yīfu shì zěnme nòngshī de.", "네 옷이 어쩌다 젖었는지 생각하고 있었어."], ["29", "让姑姑不要洗，她没听我的，还是洗了。", "ràng gūgu bú yào xǐ, tā méi tīng wǒ de, háishi xǐ le.", "고모한테 빨지 말라고 했는데, 내 말 안 듣고 빨았어."], ["30", "衣服没晾干就穿，不嫌凉了？", "yīfu méi liànggān jiù chuān, bù xián liáng le?", "옷이 마르지도 않았는데 입었어? 안 차가워?"], ["31-1", "这是我新买的，想穿给你看的。", "zhè shì wǒ xīn mǎi de, xiǎng chuān gěi nǐ kàn de.", "새로 산 건데 너한테 보여주려고 입었어."], ["31-2", "怎么啦，不好看？", "zěnme la, bù hǎokàn?", "왜, 안 예뻐?"], ["32", "还行。", "hái xíng.", "그럭저럭."], ["33-1", "还行？", "hái xíng?", "그럭저럭?"], ["33-2", "就一句“还行”？", "jiù yí jù \"hái xíng\"?", "겨우 '그럭저럭' 한마디야?"], ["33-3", "你还没夸过我呢。", "nǐ hái méi kuā guo wǒ ne.", "나 칭찬한 적도 없잖아."], ["33-4", "夸我好看，快点儿！", "kuā wǒ hǎokàn, kuài diǎnr!", "예쁘다고 해 줘, 빨리!"], ["33-5", "可好看。", "kě hǎokàn.", "진짜 예뻐."], ["33-6", "你快点儿！", "nǐ kuài diǎnr!", "빨리!"], ["33-7", "你可不好看。", "nǐ kě bù hǎokàn.", "넌 진짜 안 예뻐."], ["34-1", "归晓，你还找他干嘛呀？", "Guī Xiǎo, nǐ hái zhǎo tā gànmá ya?", "구이샤오, 그 사람을 아직 왜 찾아?"], ["34-2", "当初他求着你多少次和好，你都忘了？", "dāngchū tā qiúzhe nǐ duōshao cì héhǎo, nǐ dōu wàng le?", "그때 그가 몇 번이나 화해하자고 빌었는지 다 잊었어?"], ["34-3", "你知道你当时有多狠吗？", "nǐ zhīdào nǐ dāngshí yǒu duō hěn ma?", "그때 네가 얼마나 모질었는지 알아?"], ["34-4", "他好不容易回来一趟啊，想见你一面你都不肯。", "tā hǎobù róngyì huílai yí tàng a, xiǎng jiàn nǐ yí miàn nǐ dōu bù kěn.", "어렵게 한 번 돌아와서 얼굴 한 번 보자는데도 넌 싫다고 했어."], ["34-5", "但是电话我发你吧，打不打你自己看着办。", "dànshì diànhuà wǒ fā nǐ ba, dǎ bu dǎ nǐ zìjǐ kànzhe bàn.", "그래도 번호는 보내 줄게, 걸지 말지는 네가 알아서 해."], ["34-6", "我觉得这都八年多了，没必要联系了。", "wǒ juéde zhè dōu bā nián duō le, méi bìyào liánxì le.", "벌써 8년이 넘었으니 연락할 필요 없다고 봐."], ["34-7", "哥，是我，黄天。", "gē, shì wǒ, Huáng Tiān.", "형, 나야, 황톈."], ["34-8", "你回来了？", "nǐ huílai le?", "돌아왔어?"], ["35", "休假，顺便办点事儿。", "xiūjià, shùnbiàn bàn diǎn shìr.", "휴가야. 겸사겸사 일도 좀 보고."], ["36-1", "那你来家里吃饭不？", "nà nǐ lái jiāli chīfàn bu?", "그럼 집에 와서 밥 먹을래?"], ["36-2", "我妈让你过来呢。", "wǒ mā ràng nǐ guòlai ne.", "엄마가 오래."], ["37-1", "不去了，明天火车走。", "bú qù le, míngtiān huǒchē zǒu.", "안 갈게, 내일 기차로 떠나."], ["37-2", "还有事？", "hái yǒu shì?", "또 할 말 있어?"], ["38-1", "你下午是不是在加油站碰到归晓了？", "nǐ xiàwǔ shì bu shì zài jiāyóuzhàn pèngdào Guī Xiǎo le?", "오후에 주유소에서 구이샤오 만났지?"], ["38-2", "她刚问我要你电话来着，不知道会不会联系你。", "tā gāng wèn wǒ yào nǐ diànhuà láizhe, bù zhīdào huì bu huì liánxì nǐ.", "방금 나한테 형 번호를 물어봤어. 연락할지는 모르겠어."], ["39", "知道。", "zhīdào.", "알아."], ["41", "大晚上的，你不睡觉在这儿干嘛呢？", "dà wǎnshang de, nǐ bú shuìjiào zài zhèr gànmá ne?", "이 밤중에 안 자고 여기서 뭐 해?"], ["42", "我看看葡萄熟没熟。", "wǒ kànkan pútao shú méi shú.", "포도가 익었나 보는 중이야."], ["43-1", "这葡萄可不好吃，酸着呢。", "zhè pútao kě bù hǎochī, suānzhe ne.", "이 포도 맛없어, 엄청 시어."], ["43-2", "你要想吃，明天我去给你买点儿。", "nǐ yào xiǎng chī, míngtiān wǒ qù gěi nǐ mǎi diǎnr.", "먹고 싶으면 내일 사다 줄게."], ["44", "我就喜欢吃这个酸的。", "wǒ jiù xǐhuan chī zhège suān de.", "난 이 신 게 좋아."], ["46", "打通了吗？", "dǎtōng le ma?", "전화 연결됐어?"], ["47", "只是两年前拿到的号码，也不知道能不能用。", "zhǐshì liǎng nián qián nádào de hàomǎ, yě bù zhīdào néng bu néng yòng.", "2년 전에 받은 번호라 아직 쓰는지 모르겠어."], ["48", "就试试吧。", "jiù shìshi ba.", "그냥 한번 해 봐."], ["49", "你好。", "nǐ hǎo.", "여보세요."], ["50", "你在忙吗？", "nǐ zài máng ma?", "바빠?"], ["51", "没有，你说。", "méiyǒu, nǐ shuō.", "아니, 말해."], ["52", "我现在在齐宁出差，遇到点儿麻烦了。", "wǒ xiànzài zài Qíníng chūchāi, yùdào diǎnr máfan le.", "지금 치닝에 출장 왔는데 좀 곤란한 일이 생겼어."], ["53-1", "地址。", "dìzhǐ.", "주소."], ["53-2", "地址发我手机上。", "dìzhǐ fā wǒ shǒujī shang.", "주소 내 휴대폰으로 보내."], ["54", "嗯，好，我马上发给你。", "ńg, hǎo, wǒ mǎshàng fā gěi nǐ.", "응, 알았어. 바로 보낼게."], ["55", "怎么不上去啊？", "zěnme bú shàngqu a?", "왜 안 올라가?"], ["56-1", "上车。", "shàngchē.", "타."], ["56-2", "我先送你过去，我去见个人。", "wǒ xiān sòng nǐ guòqu, wǒ qù jiàn ge rén.", "먼저 데려다줄게. 나 사람 좀 만나러 가야 해."], ["56-3", "行吗？", "xíng ma?", "괜찮지?"], ["57", "你那朋友真能来吗？", "nǐ nà péngyou zhēn néng lái ma?", "그 친구 진짜 올 수 있어?"], ["58", "应该吧。", "yīnggāi ba.", "아마도."], ["59", "要不然咱们再打个电话试试？", "yàobùrán zánmen zài dǎ ge diànhuà shìshi?", "아니면 전화 한 번 더 해 볼까?"], ["60-1", "别打了，万一在执行任务呢，老打不好。", "bié dǎ le, wànyī zài zhíxíng rènwu ne, lǎo dǎ bù hǎo.", "하지 마, 임무 중일 수도 있잖아. 계속 거는 건 안 좋아."], ["60-2", "要实在不来就算了，我们就报警。", "yào shízài bù lái jiù suànle, wǒmen jiù bàojǐng.", "정 안 오면 그냥 신고하자."], ["61", "不进去吗？", "bú jìnqu ma?", "안 들어가?"], ["62-1", "你先进去吧。", "nǐ xiān jìnqu ba.", "먼저 들어가."], ["62-2", "我在里面坐着腰疼，我出来透透气。", "wǒ zài lǐmiàn zuòzhe yāo téng, wǒ chūlai tòutou qì.", "안에 앉아 있으니 허리가 아파서 바람 좀 쐴게."], ["63", "好，我进去了。", "hǎo, wǒ jìnqu le.", "알았어, 들어갈게."], ["64", "加油站老板说让我们先去草原上看看，说不定能直接找到车。", "jiāyóuzhàn lǎobǎn shuō ràng wǒmen xiān qù cǎoyuán shang kànkan, shuōbudìng néng zhíjiē zhǎodào chē.", "주유소 사장님이 먼저 초원에 가 보래. 바로 차를 찾을지도 몰라."], ["65", "上车。", "shàngchē.", "타."], ["66", "我还有三个朋友，我去叫一下她们，等一下。", "wǒ hái yǒu sān ge péngyou, wǒ qù jiào yíxià tāmen, děng yíxià.", "친구가 셋 더 있어, 부르고 올게. 잠깐만."], ["67", "快走吧，人来了。", "kuài zǒu ba, rén lái le.", "빨리 가자, 사람 왔어."], ["68-1", "终于来了，我都冻坏了。", "zhōngyú lái le, wǒ dōu dònghuài le.", "드디어 왔네, 얼어 죽는 줄 알았어."], ["68-2", "路队，幸会。", "Lù duì, xìnghuì.", "루 대장님, 반갑습니다."], ["68-3", "咱们坐后排。", "zánmen zuò hòupái.", "우리는 뒷자리에 앉자."], ["69-1", "他还是跟以前一样，不管是春夏秋冬，他都要把车窗打开。", "tā háishi gēn yǐqián yíyàng, bùguǎn shì chūn xià qiū dōng, tā dōu yào bǎ chēchuāng dǎkāi.", "그는 여전히 예전 그대로야. 봄여름가을겨울 상관없이 늘 차창을 열어 둬."], ["69-2", "可以关一下窗户吗？", "kěyǐ guān yíxià chuānghu ma?", "창문 좀 닫아 줄래?"], ["70", "归晓，你同学也太酷了吧。", "Guī Xiǎo, nǐ tóngxué yě tài kù le ba.", "구이샤오, 네 동창 진짜 멋있다."], ["71", "人家是特警大队长，不酷怎么镇得住犯罪分子、保护我们啊？", "rénjia shì tèjǐng dàduìzhǎng, bú kù zěnme zhèn de zhù fànzuì fènzǐ, bǎohù wǒmen a?", "특경 대대장인데, 멋있지 않으면 어떻게 범죄자들을 제압하고 우리를 지키겠어?"], ["72-1", "就是在两个小时之前车丢的。", "jiùshì zài liǎng ge xiǎoshí zhīqián chē diū de.", "두 시간 전에 차를 잃어버렸어."], ["72-2", "本来想报警，想起你，就打电话问问。", "běnlái xiǎng bàojǐng, xiǎngqǐ nǐ, jiù dǎ diànhuà wènwen.", "원래 신고하려다가 네 생각이 나서 전화해 봤어."], ["72-3", "加油站老板说，以他的经验，车可能会在不远处的一片林子里面。", "jiāyóuzhàn lǎobǎn shuō, yǐ tā de jīngyàn, chē kěnéng huì zài bù yuǎn chù de yí piàn línzi lǐmiàn.", "주유소 사장님 말로는, 경험상 차가 근처 숲속에 있을 거래."], ["72-4", "那些偷车贼偷了路过的车没地儿放，都扔那儿了。", "nàxiē tōuchēzéi tōu le lùguò de chē méi dìr fàng, dōu rēng nàr le.", "차 도둑들이 지나가는 차를 훔치고 둘 데가 없으면 다 거기 버린대."], ["73", "你说这小偷可真聪明啊，那边儿没摄像头，就算找到车了也查不到是谁偷的。", "nǐ shuō zhè xiǎotōu kě zhēn cōngming a, nàbianr méi shèxiàngtóu, jiùsuàn zhǎodào chē le yě chá bu dào shì shéi tōu de.", "이 도둑들 참 똑똑하다. 거기는 CCTV가 없어서 차를 찾아도 누가 훔쳤는지 못 찾잖아."], ["74-1", "路队，你认识路吗？", "Lù duì, nǐ rènshi lù ma?", "루 대장님, 길 아세요?"], ["74-2", "认识就好，那我们跟着就行了。", "rènshi jiù hǎo, nà wǒmen gēnzhe jiù xíng le.", "아시면 됐어요, 따라가기만 하면 되겠네요."], ["74-3", "大雪天的，您慢慢开。", "dàxuě tiān de, nín mànman kāi.", "눈이 많이 오니 천천히 운전하세요."], ["75", "我帮你们报了警，一会儿负责的人会过来。", "wǒ bāng nǐmen bào le jǐng, yíhuìr fùzé de rén huì guòlai.", "내가 대신 신고했어. 조금 있으면 담당자가 올 거야."], ["76", "你这个朋友太冷了，吓得我都不敢跟他说谢谢。", "nǐ zhège péngyou tài lěng le, xià de wǒ dōu bù gǎn gēn tā shuō xièxie.", "네 친구 너무 차가워서, 무서워서 고맙다는 말도 못 하겠어."], ["77-1", "他一直就这样。", "tā yìzhí jiù zhèyàng.", "원래 늘 그래."], ["77-2", "我下去跟他说两句话。", "wǒ xiàqu gēn tā shuō liǎng jù huà.", "내려가서 몇 마디 하고 올게."], ["77-3", "慢点儿。", "màn diǎnr.", "조심해."], ["78-1", "不嫌冷？", "bù xián lěng?", "안 추워?"], ["78-2", "这辆是你的车吧？", "zhè liàng shì nǐ de chē ba?", "이게 네 차지?"], ["79", "谢谢你帮我。", "xièxie nǐ bāng wǒ.", "도와줘서 고마워."], ["80", "客气。", "kèqi.", "별말을."], ["81", "在这儿几年了？", "zài zhèr jǐ nián le?", "여기 온 지 몇 년 됐어?"], ["82", "九年。", "jiǔ nián.", "9년."], ["83", "还没高升？", "hái méi gāoshēng?", "아직 승진 안 했어?"], ["84", "已经升了。", "yǐjīng shēng le.", "벌써 했어."], ["85-1", "回去吗？", "huíqu ma?", "돌아가?"], ["85-2", "高升了是不是可以申请调回去？", "gāoshēng le shì bu shì kěyǐ shēnqǐng diào huíqu?", "승진했으면 원래 곳으로 전근 신청할 수 있지 않아?"], ["86-1", "不回去，还在这里。", "bù huíqu, hái zài zhèli.", "안 돌아가, 계속 여기 있어."], ["86-2", "怎么突然过来了？", "zěnme tūrán guòlai le?", "갑자기 여긴 왜 왔어?"], ["87", "车上那个女孩儿是做外贸的，她过来做生意，我就跟着来旅游。", "chē shang nàge nǚháir shì zuò wàimào de, tā guòlai zuò shēngyi, wǒ jiù gēnzhe lái lǚyóu.", "차에 있는 그 여자애가 무역 일을 하는데, 장사하러 와서 나도 따라 여행 왔어."], ["88", "风雪天来旅游？", "fēngxuě tiān lái lǚyóu?", "눈보라 치는 날에 여행을?"], ["89", "风雪也是这儿的特色。", "fēngxuě yě shì zhèr de tèsè.", "눈보라도 여기 특색이잖아."], ["90-1", "这是报警的人，交给你。", "zhè shì bàojǐng de rén, jiāo gěi nǐ.", "이분이 신고한 사람이야, 넘길게."], ["90-2", "这辆车是她的，还有这几辆也是被偷的。", "zhè liàng chē shì tā de, hái yǒu zhè jǐ liàng yě shì bèi tōu de.", "이 차가 이분 거고, 이 몇 대도 도난 차량이야."], ["91-1", "这几辆车早就报警了。", "zhè jǐ liàng chē zǎojiù bàojǐng le.", "이 차들은 진작 신고됐었어."], ["91-2", "这帮小偷都被抓了，一直也供不出藏车的地方，原来是被藏在这儿了。", "zhè bāng xiǎotōu dōu bèi zhuā le, yìzhí yě gòng bu chū cáng chē de dìfang, yuánlái shì bèi cáng zài zhèr le.", "도둑들은 다 잡혔는데 차 숨긴 곳을 끝내 안 불더니, 여기 숨겨 놨었구나."], ["92-1", "我无意找到的，交给你了。", "wǒ wúyì zhǎodào de, jiāo gěi nǐ le.", "우연히 찾은 거야. 넘길게."], ["92-2", "我还有事。", "wǒ hái yǒu shì.", "난 일이 있어서."], ["93", "你好，我是车主。", "nǐ hǎo, wǒ shì chēzhǔ.", "안녕하세요, 제가 차 주인이에요."], ["94-1", "好。", "hǎo.", "네."], ["94-2", "要是方便的话，你开车跟我回去一趟，录个口供。", "yàoshi fāngbiàn de huà, nǐ kāichē gēn wǒ huíqu yí tàng, lù ge kǒugòng.", "괜찮으시면 차를 몰고 저와 같이 가서 진술 좀 해 주세요."], ["95", "方便方便。好。", "fāngbiàn fāngbiàn. hǎo.", "괜찮아요, 괜찮아요. 네."], ["96", "谢谢你。", "xièxie nǐ.", "고마워요."], ["97-1", "哎，不客气。", "āi, bú kèqi.", "아, 별말씀을요."], ["97-2", "哎，接下来你们要去哪儿啊？", "āi, jiēxiàlái nǐmen yào qù nǎr a?", "그런데 다음엔 어디로 가세요?"], ["98-1", "我们想先在镇上待几天，然后去齐宁市看看，先做生意再旅游。", "wǒmen xiǎng xiān zài zhèn shang dāi jǐ tiān, ránhòu qù Qíníng shì kànkan, xiān zuò shēngyi zài lǚyóu.", "우선 마을에서 며칠 묵고, 그다음 치닝시에 가 보려고요. 일부터 하고 여행하려고요."], ["98-2", "刚刚那个路队，您和他熟吗？", "gānggāng nàge Lù duì, nín hé tā shú ma?", "방금 그 루 대장님이랑 잘 아세요?"], ["99-1", "认识好多年了。", "rènshi hǎoduō nián le.", "안 지 오래됐죠."], ["99-2", "不过一年呢也见不到几次，他在齐宁市区，不大来我这儿。", "búguò yì nián ne yě jiàn bu dào jǐ cì, tā zài Qíníng shìqū, búdà lái wǒ zhèr.", "그래도 1년에 몇 번 못 봐요. 치닝 시내에 있어서 여긴 잘 안 와요."], ["99-3", "小伙子呢人好哇，一直是特警一线。", "xiǎohuǒzi ne rén hǎo wa, yìzhí shì tèjǐng yíxiàn.", "사람이 참 좋아요, 늘 특경 최전선에 있었죠."], ["100", "一线辛苦吧？", "yíxiàn xīnkǔ ba?", "최전선이면 힘들겠네요?"], ["101-1", "那当然了，还很危险呢。", "nà dāngrán le, hái hěn wēixiǎn ne.", "당연하죠, 위험하기도 하고요."], ["101-2", "不过他现在成教官了，还教人排爆，有任务时呢他就在反恐一线啊。", "búguò tā xiànzài chéng jiàoguān le, hái jiāo rén páibào, yǒu rènwu shí ne tā jiù zài fǎnkǒng yíxiàn a.", "지금은 교관이 돼서 폭발물 처리도 가르치고, 임무가 있으면 대테러 최전선에 나가요."], ["101-3", "平时呢他还带出了很多英雄，保卫人民，真汉子。", "píngshí ne tā hái dài chū le hěn duō yīngxióng, bǎowèi rénmín, zhēn hànzi.", "평소엔 영웅도 많이 길러 냈고요. 국민을 지키는 진짜 사나이예요."], ["102", "他是搞排爆的？", "tā shì gǎo páibào de?", "폭발물 처리하는 분이에요?"], ["103-1", "是啊。", "shì a.", "그럼요."], ["103-2", "他们全大队都是反恐尖兵，排爆组里啊先后出了好几十个专家，都是路队带出来的。", "tāmen quán dàduì dōu shì fǎnkǒng jiānbīng, páibào zǔ li a xiānhòu chū le hǎo jǐ shí ge zhuānjiā, dōu shì Lù duì dài chūlai de.", "그 대대 전체가 대테러 정예 요원이고, 폭발물 처리조에서 전문가가 수십 명 나왔는데 다 루 대장이 길러 낸 거예요."], ["103-3", "三十秒钟拆定时炸弹，汗珠子都没掉一滴。", "sānshí miǎozhōng chāi dìngshí zhàdàn, hànzhūzi dōu méi diào yì dī.", "30초 만에 시한폭탄을 해체하는데 땀 한 방울 안 흘려요."], ["103-4", "这可不是演电影啊，那是真事儿呢。", "zhè kě bú shì yǎn diànyǐng a, nà shì zhēn shìr ne.", "영화 얘기가 아니라 진짜예요."], ["104-1", "你来修屋顶了啊？", "nǐ lái xiū wūdǐng le a?", "지붕 고치러 왔어?"], ["104-2", "当心点儿啊。", "dāngxīn diǎnr a.", "조심해."], ["105-1", "老路，老队长家老爷子等着你呢。", "Lǎo Lù, lǎo duìzhǎng jiā lǎoyézi děngzhe nǐ ne.", "라오루, 노대장님 댁 어르신이 기다리셔."], ["105-2", "怎么了？", "zěnme le?", "왜 그래?"], ["105-3", "为了透口气儿都跑这儿来了啊？", "wèile tòu kǒu qìr dōu pǎo zhèr lái le a?", "바람 쐬려고 여기까지 나왔어?"], ["106", "本想先去看看老爷子，想了想，还是算了。", "běn xiǎng xiān qù kànkan lǎoyézi, xiǎng le xiǎng, háishi suànle.", "먼저 어르신 뵈러 가려다가, 생각해 보니 그냥 관뒀어."], ["107", "你都不知道他们把我哭的呀。", "nǐ dōu bù zhīdào tāmen bǎ wǒ kū de ya.", "그분들이 날 얼마나 울렸는지 몰라."], ["108", "当着我哭可以，在他们家别哭。", "dāngzhe wǒ kū kěyǐ, zài tāmen jiā bié kū.", "내 앞에선 울어도 되지만 그 집에선 울지 마."], ["109", "我懂。", "wǒ dǒng.", "알아."], ["110-1", "这几块板子都用不了了。", "zhè jǐ kuài bǎnzi dōu yòng bu liǎo le.", "이 판자들은 다 못 써."], ["110-2", "把车里的工具箱和我们带的板子拿给我，先把漏雨的地方给补了。", "bǎ chē li de gōngjùxiāng hé wǒmen dài de bǎnzi ná gěi wǒ, xiān bǎ lòu yǔ de dìfang gěi bǔ le.", "차에 있는 공구함이랑 가져온 판자 좀 줘. 새는 곳부터 막아야지,"], ["110-3", "要不然这大雪天的，下面放置的东西，雪化的时候都该湿了。", "yàobùrán zhè dàxuě tiān de, xiàmian fàngzhì de dōngxi, xuě huà de shíhou dōu gāi shī le.", "안 그러면 이렇게 눈이 많이 오는데 눈 녹을 때 밑에 둔 물건이 다 젖어."], ["111-1", "得，又有活儿干了。", "dé, yòu yǒu huór gàn le.", "됐다, 또 일거리 생겼네."], ["111-2", "注意点儿安全啊。", "zhùyì diǎnr ānquán a.", "안전 조심해."], ["111-3", "谢谢啊。", "xièxie a.", "고마워."], ["112-1", "这是我个人给你们的。", "zhè shì wǒ gèrén gěi nǐmen de.", "이건 제가 개인적으로 드리는 거예요."], ["112-2", "不行不行。", "bù xíng bù xíng.", "안 돼, 안 돼."], ["112-3", "叔叔，我来齐宁这么多年，受你们家多少照顾。", "shūshu, wǒ lái Qíníng zhème duō nián, shòu nǐmen jiā duōshao zhàogù.", "아저씨, 치닝에 와서 이렇게 오래 댁에 신세를 졌잖아요."], ["112-4", "快过年了，就当我这半个儿子孝敬您的。", "kuài guònián le, jiù dàng wǒ zhè bàn ge érzi xiàojìng nín de.", "곧 설이니 반쪽 아들이 효도하는 셈 치세요."], ["112-5", "他平时也不怎么花钱，还存了不少，人都不在了。", "tā píngshí yě bù zěnme huāqián, hái cún le bù shǎo, rén dōu bú zài le.", "그 애는 평소에 돈도 별로 안 쓰고 꽤 모아 뒀는데, 사람이 떠나 버렸구나."], ["112-6", "小晨儿，真的用不着。", "Xiǎo Chénr, zhēn de yòng bu zháo.", "샤오천, 정말 필요 없어."], ["112-7", "这事儿您别太放在心上，以后家里还要靠你多照应了。", "zhè shìr nín bié tài fàng zài xīnshang, yǐhòu jiāli hái yào kào nǐ duō zhàoying le.", "너무 마음에 두지 마세요. 앞으로 집안일은 자네가 많이 돌봐 줘야겠네."], ["112-8", "废话，还用你提醒。", "fèihuà, hái yòng nǐ tíxǐng.", "당연하죠, 말씀 안 하셔도요."], ["113-1", "我等一下回队里。", "wǒ děng yíxià huí duì li.", "난 좀 있다 대대로 돌아가."], ["113-2", "你呢？", "nǐ ne?", "넌?"], ["113-3", "哦，对，你还能帮我去接小楠吗？", "ò, duì, nǐ hái néng bāng wǒ qù jiē Xiǎonán ma?", "아, 맞다, 나 대신 샤오난 좀 데리러 가 줄 수 있어?"], ["114", "没有。", "méiyǒu.", "아니."], ["115", "我请客，让你约人，又不是让你付钱。", "wǒ qǐngkè, ràng nǐ yuē rén, yòu bú shì ràng nǐ fù qián.", "내가 살 테니까 넌 사람만 불러. 돈 내라는 것도 아니잖아."], ["116", "多少钱都不想约他。", "duōshao qián dōu bù xiǎng yuē tā.", "얼마를 줘도 그 사람은 부르기 싫어."], ["117-1", "那么狠心？", "nàme hěnxīn?", "그렇게 매정해?"], ["117-2", "下那么大雪，人家特地过来给你帮忙。", "xià nàme dà xuě, rénjia tèdì guòlai gěi nǐ bāngmáng.", "그렇게 눈이 오는데 일부러 와서 도와줬잖아."], ["117-3", "而且又不止我，小周、林瑶都想请他吃饭。", "érqiě yòu bùzhǐ wǒ, Xiǎo Zhōu, Lín Yáo dōu xiǎng qǐng tā chīfàn.", "게다가 나만 그런 게 아니라 샤오저우랑 린야오도 밥 사고 싶어 해."], ["118", "他过去就不喜欢应酬。", "tā guòqù jiù bù xǐhuan yìngchou.", "그 사람 예전부터 그런 자리 싫어했어."], ["119-1", "不是应酬，是感谢！", "bú shì yìngchou, shì gǎnxiè!", "그냥 자리가 아니라 감사야!"], ["119-2", "外加我们纯粹英雄崇拜，不行啊？", "wàijiā wǒmen chúncuì yīngxióng chóngbài, bù xíng a?", "게다가 순수한 영웅 숭배라고, 안 돼?"], ["119-3", "反正我有号码。", "fǎnzhèng wǒ yǒu hàomǎ.", "어차피 나 번호 있어."], ["120", "哎，你别打呀！不是……", "āi, nǐ bié dǎ ya! bú shì……", "야, 전화하지 마! 아니…"], ["121", "你好，路队，我是蔡雅雅，归晓的朋友，昨天咱们见过的。", "nǐ hǎo, Lù duì, wǒ shì Cài Yǎyǎ, Guī Xiǎo de péngyou, zuótiān zánmen jiàn guo de.", "안녕하세요, 루 대장님. 저 차이야야예요, 구이샤오 친구요. 어제 뵀죠."], ["122", "您好。", "nín hǎo.", "안녕하세요."], ["123", "对，昨天归晓手机没信号儿，用我的电话打的，您别介意啊，我直接给存下来了。", "duì, zuótiān Guī Xiǎo shǒujī méi xìnhàor, yòng wǒ de diànhuà dǎ de, nín bié jièyì a, wǒ zhíjiē gěi cún xiàlai le.", "네, 어제 구이샤오 폰이 안 터져서 제 폰으로 걸었거든요. 실례지만 번호를 저장해 뒀어요."], ["124-1", "没关系。", "méi guānxi.", "괜찮습니다."], ["124-2", "是遇到什么麻烦了？", "shì yùdào shénme máfan le?", "무슨 문제 생겼어요?"], ["125-1", "没有麻烦，就是想请您吃个饭，表示一下感谢。", "méiyǒu máfan, jiùshì xiǎng qǐng nín chī ge fàn, biǎoshì yíxià gǎnxiè.", "문제는 없고요, 감사의 뜻으로 식사 한번 대접하고 싶어서요."], ["125-2", "您不知道这辆车对我来说多重要，我老公刚送给我的，要是丢了都能家变。", "nín bù zhīdào zhè liàng chē duì wǒ lái shuō duō zhòngyào, wǒ lǎogōng gāng sòng gěi wǒ de, yàoshi diū le dōu néng jiābiàn.", "이 차가 저한테 얼마나 중요한지 모르실 거예요. 남편이 막 선물해 준 건데 잃어버렸으면 집안 난리 났을 거예요."], ["125-3", "实在是太感谢您了。", "shízài shì tài gǎnxiè nín le.", "정말 감사해요."], ["125-4", "也别拖了，就今晚吧。", "yě bié tuō le, jiù jīnwǎn ba.", "미루지 말고 오늘 저녁으로 해요."], ["125-5", "好，好，我一会儿把饭店地址给您发过去。", "hǎo, hǎo, wǒ yíhuìr bǎ fàndiàn dìzhǐ gěi nín fā guòqu.", "네, 네, 이따 식당 주소 보내 드릴게요."], ["125-6", "哎，好嘞！", "āi, hǎo lei!", "네!"], ["125-7", "换衣服呀，去吃饭啦。", "huàn yīfu ya, qù chīfàn la.", "옷 갈아입어, 밥 먹으러 가자."], ["125-8", "你的反侦查能力啊太强。", "nǐ de fǎn zhēnchá nénglì a tài qiáng.", "너 따돌리는 능력 대단하다."], ["126", "这级别的反侦查，那你也太瞧不起我了。", "zhè jíbié de fǎn zhēnchá, nà nǐ yě tài qiáobuqǐ wǒ le.", "이 정도로 날 따돌린다고? 날 너무 얕보네."], ["127", "回家呀？", "huíjiā ya?", "집에 가?"], ["128", "吃饭。", "chīfàn.", "밥 먹으러."], ["129", "和谁吃？", "hé shéi chī?", "누구랑?"], ["130", "一个老朋友。", "yí ge lǎo péngyou.", "옛 친구."], ["131", "你除了同事关系，其实还有朋友关系啊？", "nǐ chúle tóngshì guānxi, qíshí hái yǒu péngyou guānxi a?", "동료 말고 친구도 있었어?"], ["132", "又长高了你啊，比你们同学快高出一个头了。", "yòu zhǎng gāo le nǐ a, bǐ nǐmen tóngxué kuài gāo chū yí ge tóu le.", "또 컸네. 반 친구들보다 머리 하나는 더 크겠다."], ["133-1", "嘿。", "hēi.", "어머."], ["133-2", "这谁家孩子呀？", "zhè shéi jiā háizi ya?", "이거 누구 집 애야?"], ["133-3", "你跟人家长说一声，别孩子走错了家长担心。", "nǐ gēn rén jiāzhǎng shuō yì shēng, bié háizi zǒucuò le jiāzhǎng dānxīn.", "부모님한테 말씀드려, 애가 길 잃은 줄 알고 걱정하시겠다."], ["133-4", "阿姨，我是路炎晨家的，我爸去打电话了，让我留在这儿招呼客人。", "āyí, wǒ shì Lù Yánchén jiā de, wǒ bà qù dǎ diànhuà le, ràng wǒ liú zài zhèr zhāohu kèrén.", "이모, 저 루옌천네 아이예요. 아빠가 전화하러 가서 저보고 여기서 손님 맞으래요."], ["134", "我去上个洗手间。", "wǒ qù shàng ge xǐshǒujiān.", "화장실 좀 다녀올게."], ["135-1", "阿姨，洗手间出门右转，走到尽头就到了。", "āyí, xǐshǒujiān chūmén yòu zhuǎn, zǒu dào jìntóu jiù dào le.", "이모, 화장실은 나가서 오른쪽으로 끝까지 가면 있어요."], ["135-2", "叔叔阿姨请坐。", "shūshu āyí qǐng zuò.", "삼촌, 이모 앉으세요."], ["136", "这孩子太懂事儿了。", "zhè háizi tài dǒngshìr le.", "애가 정말 철들었네."], ["137", "呵呵，我爸教得好。", "hēhē, wǒ bà jiāo de hǎo.", "헤헤, 아빠가 잘 가르쳤거든요."], ["138-1", "十年前分手的，这个孩子这么大很合理。", "shí nián qián fēnshǒu de, zhège háizi zhème dà hěn hélǐ.", "10년 전에 헤어졌으니 애가 이만한 것도 말이 돼."], ["138-2", "他说以后就留在这儿，就是有了家的意思。", "tā shuō yǐhòu jiù liú zài zhèr, jiùshì yǒu le jiā de yìsi.", "앞으로 여기 남겠다는 것도 가정이 생겼다는 뜻이고."], ["138-3", "所有都合情合理。", "suǒyǒu dōu héqíng hélǐ.", "다 앞뒤가 맞아."], ["138-4", "所以归晓，你还想找他干什么呢？", "suǒyǐ Guī Xiǎo, nǐ hái xiǎng zhǎo tā gàn shénme ne?", "그러니 구이샤오, 아직 그를 찾아서 뭘 하려고?"], ["139-1", "还有什么呢？", "hái yǒu shénme ne?", "또 뭐가 있겠어?"], ["139-2", "厕所在下面。", "cèsuǒ zài xiàmian.", "화장실은 아래야."], ["139-3", "回来，我带你去。", "huílai, wǒ dài nǐ qù.", "돌아와, 데려다줄게."], ["140", "不用。", "bú yòng.", "됐어."], ["141", "我叫你回来，听到没有？", "wǒ jiào nǐ huílai, tīngdào méiyǒu?", "돌아오라고 했지, 안 들려?"], ["142-1", "不就是当初我甩了你吗？", "bú jiùshì dāngchū wǒ shuǎi le nǐ ma?", "그때 내가 널 찬 것뿐이잖아?"], ["142-2", "你孩子都有了，还摆出我欠你的态度做什么？", "nǐ háizi dōu yǒu le, hái bǎichū wǒ qiàn nǐ de tàidu zuò shénme?", "애까지 있으면서 왜 내가 너한테 빚진 것처럼 굴어?"], ["142-3", "没听见！", "méi tīngjiàn!", "안 들려!"], ["143", "没听见，回头做什么？", "méi tīngjiàn, huítóu zuò shénme?", "안 들리는데 왜 돌아봐?"], ["144-1", "人家姑娘不愿意理你，不行吗？", "rénjia gūniang bú yuànyì lǐ nǐ, bù xíng ma?", "아가씨가 상대하기 싫다는데 안 되나?"], ["144-2", "那个，别见怪啊姑娘。", "nàge, bié jiànguài a gūniang.", "저기, 아가씨 언짢아 마세요."], ["144-3", "这个我们路队啊——啊不，前大队长这两天啊刚交完辞职报告，闲得发慌，想坏事儿。", "zhège wǒmen Lù duì a — a bù, qián dàduìzhǎng zhè liǎng tiān a gāng jiāo wán cízhí bàogào, xián de fāhuāng, xiǎng huài shìr.", "우리 루 대장이요—아니, 전 대대장이 요 며칠 막 사직서를 내서 심심해 죽겠으니까 엉뚱한 짓을 하네요."], ["145", "你不是说……", "nǐ bú shì shuō……", "너 분명히…"], ["146", "我现在是个无业游民，怎么，觉得请我吃饭不值了，姑娘？", "wǒ xiànzài shì ge wúyè yóumín, zěnme, juéde qǐng wǒ chīfàn bù zhí le, gūniang?", "난 지금 백수야. 왜, 밥 사 주기 아까워졌어, 아가씨?"], ["147", "那个，别太见怪啊，我们路队啊说话特别呛人。", "nàge, bié tài jiànguài a, wǒmen Lù duì a shuōhuà tèbié qiàngrén.", "저기, 너무 언짢아하지 마세요. 우리 루 대장이 말을 좀 톡 쏘게 해요."], ["148", "我知道。", "wǒ zhīdào.", "알아요."], ["149-1", "其实那个路队现在也是在犹豫要不要回北京，正犹豫着呢。", "qíshí nàge Lù duì xiànzài yě shì zài yóuyù yào bu yào huí Běijīng, zhèng yóuyùzhe ne.", "사실 루 대장은 지금 베이징에 돌아갈지 고민 중이에요."], ["149-2", "也不能说是无业游民，最多算是短期失业。", "yě bù néng shuō shì wúyè yóumín, zuìduō suàn shì duǎnqī shīyè.", "백수라기보다는 잠깐 쉬는 거죠."], ["150", "不一定会去。", "bù yídìng huì qù.", "꼭 가는 건 아니에요."], ["151-1", "带着老婆孩子回北京挺麻烦的，弄户口也麻烦。", "dàizhe lǎopo háizi huí Běijīng tǐng máfan de, nòng hùkǒu yě máfan.", "아내랑 아이를 데리고 베이징에 가려면 번거롭겠다. 호적 옮기는 것도 그렇고."], ["151-2", "你要是有什么需要帮忙的地方，可以找我。", "nǐ yàoshi yǒu shénme xūyào bāngmáng de dìfang, kěyǐ zhǎo wǒ.", "도움이 필요하면 나한테 연락해."], ["152", "看来你儿子啊又搞鬼了。", "kànlái nǐ érzi a yòu gǎoguǐ le.", "보아하니 네 아들이 또 수작 부렸네."], ["153-1", "不至于吧，他那么怕你，怎么能跟你使坏呢？", "bú zhìyú ba, tā nàme pà nǐ, zěnme néng gēn nǐ shǐhuài ne?", "설마, 걔가 널 그렇게 무서워하는데 장난을 치겠어?"], ["153-2", "也保不住最近长大了，有点儿胆儿肥了。", "yě bǎo bu zhù zuìjìn zhǎngdà le, yǒudiǎnr dǎnr féi le.", "하긴 요즘 커서 간이 좀 커졌을지도."], ["153-3", "姑娘，是这样啊，别见怪啊。", "gūniang, shì zhèyàng a, bié jiànguài a.", "아가씨, 실은요, 언짢아 마세요."], ["153-4", "那个呀是我儿子。", "nàge ya shì wǒ érzi.", "그 애는 제 아들이에요."], ["153-5", "我儿子啊知道队里光棍儿多，一到兄弟们相亲的时候就使坏，管这个叫爹，那个叫爹的，整跑了不少姑娘。", "wǒ érzi a zhīdào duì li guānggùnr duō, yí dào xiōngdìmen xiāngqīn de shíhou jiù shǐhuài, guǎn zhège jiào diē, nàge jiào diē de, zhěng pǎo le bù shǎo gūniang.", "대대에 총각이 많은 걸 알고, 동료들이 맞선만 보면 이 사람한테도 아빠, 저 사람한테도 아빠 하면서 여자분들을 꽤 쫓아냈어요."], ["153-6", "不好意思啊。", "bù hǎoyìsi a.", "죄송해요."], ["154-1", "原来那不是你儿子啊。", "yuánlái nà bú shì nǐ érzi a.", "네 아들이 아니었구나."], ["154-2", "好可惜，他好可爱。", "hǎo kěxī, tā hǎo kě'ài.", "아쉽다, 정말 귀여운데."], ["155-1", "他可爱？", "tā kě'ài?", "귀엽다고요?"], ["155-2", "那臭小子，鬼见愁啊。", "nà chòu xiǎozi, guǐ jiàn chóu a.", "그 녀석은 귀신도 질색하는 골칫덩이예요."], ["155-3", "对了，我自我介绍一下，我叫秦明宇，是路炎晨大队的。", "duì le, wǒ zìwǒ jièshào yíxià, wǒ jiào Qín Míngyǔ, shì Lù Yánchén dàduì de.", "참, 제 소개를 할게요. 저는 친밍위고, 루옌천 대대 소속이에요."], ["155-4", "那个臭小子是我儿子，叫秦小楠。", "nàge chòu xiǎozi shì wǒ érzi, jiào Qín Xiǎonán.", "그 녀석은 제 아들 친샤오난이에요."], ["156", "不是要去厕所吗？", "bú shì yào qù cèsuǒ ma?", "화장실 간다며?"], ["157", "忽然不想去了。", "hūrán bù xiǎng qù le.", "갑자기 가기 싫어졌어."], ["158", "老实说，你小子是不是又使坏了？", "lǎoshi shuō, nǐ xiǎozi shì bu shì yòu shǐhuài le?", "솔직히 말해, 너 또 장난쳤지?"], ["159", "得，全搞错了。", "dé, quán gǎocuò le.", "이런, 다 오해였네."], ["160", "来，快给归晓阿姨道歉。", "lái, kuài gěi Guī Xiǎo āyí dàoqiàn.", "자, 얼른 구이샤오 이모한테 사과해."], ["161", "阿姨，我错了。", "āyí, wǒ cuò le.", "이모, 제가 잘못했어요."], ["162", "没事没事。", "méishì méishì.", "괜찮아, 괜찮아."], ["163-1", "都别站着了，快坐吧。", "dōu bié zhànzhe le, kuài zuò ba.", "다들 서 있지 말고 앉으세요."], ["163-2", "哎，路队快请坐。", "āi, Lù duì kuài qǐng zuò.", "루 대장님 앉으세요."], ["163-3", "我对这儿的饭店不太了解，看点评挑的，菜呢我就让老板上的招牌菜，都没问题吧？", "wǒ duì zhèr de fàndiàn bú tài liǎojiě, kàn diǎnpíng tiāo de, cài ne wǒ jiù ràng lǎobǎn shàng de zhāopáicài, dōu méi wèntí ba?", "여기 식당은 잘 몰라서 리뷰 보고 골랐어요. 요리는 사장님께 대표 메뉴로 내 달라고 했는데 괜찮으시죠?"], ["163-4", "路队您有忌口吗？", "Lù duì nín yǒu jìkǒu ma?", "가리는 음식 있으세요?"], ["163-5", "啊，知道了。", "a, zhīdào le.", "아, 알겠어요."], ["163-6", "请慢用。", "qǐng màn yòng.", "맛있게 드세요."], ["163-7", "路队您跟我们归晓过去是邻居、校友，还是……", "Lù duì nín gēn wǒmen Guī Xiǎo guòqù shì línjū, xiàoyǒu, háishi……", "루 대장님은 우리 구이샤오랑 예전에 이웃이었어요, 동창이었어요, 아니면…"], ["164", "校友，不熟。", "xiàoyǒu, bù shú.", "동창이에요, 안 친해요."], ["165", "哈哈，这齐宁的雪可真大哈。", "hāhā, zhè Qíníng de xuě kě zhēn dà hā.", "하하, 치닝은 눈이 정말 많이 오네요."], ["166-1", "我们家路队啊不太会说话。", "wǒmen jiā Lù duì a bú tài huì shuōhuà.", "우리 루 대장이 말주변이 별로 없어요."], ["166-2", "你看刚坐着这么一会儿，还没说几句。", "nǐ kàn gāng zuòzhe zhème yíhuìr, hái méi shuō jǐ jù.", "보세요, 한참 앉아 있었는데 몇 마디도 안 했잖아요."], ["166-3", "不过路队啊是一个外冷内热的人，肯定是把你们这帮人当朋友了才肯来，对吧路队？", "búguò Lù duì a shì yí ge wài lěng nèi rè de rén, kěndìng shì bǎ nǐmen zhè bāng rén dàng péngyou le cái kěn lái, duì ba Lù duì?", "그래도 겉은 차갑고 속은 따뜻한 사람이라, 여러분을 친구로 여기니까 나온 거예요. 그렇지, 루 대장?"], ["166-4", "校友嘛，聊聊天儿啊。", "xiàoyǒu ma, liáoliao tiānr a.", "동창이잖아, 얘기 좀 해."], ["167", "我得开车。", "wǒ děi kāichē.", "난 운전해야 해."], ["168-1", "嗨，我这不合计路队马上就去北京了吗？", "hāi, wǒ zhè bù héji Lù duì mǎshàng jiù qù Běijīng le ma?", "아이고, 루 대장이 곧 베이징에 가니까"], ["168-2", "替他照顾照顾朋友吧。", "tì tā zhàogù zhàogù péngyou ba.", "대신 친구들 좀 챙기려는 거죠."], ["168-3", "你要是不给面子，我来了。", "nǐ yàoshi bù gěi miànzi, wǒ lái le.", "체면 안 세워 주면 제가 할게요."], ["168-4", "一会儿啊都要开车，那我们就以茶代酒，我敬大家一个。", "yíhuìr a dōu yào kāichē, nà wǒmen jiù yǐ chá dài jiǔ, wǒ jìng dàjiā yí ge.", "이따 다들 운전해야 하니 술 대신 차로 제가 한 잔 올릴게요."], ["168-5", "以后大家来到齐宁，只要有什么问题随时开口，好吧？", "yǐhòu dàjiā láidào Qíníng, zhǐyào yǒu shénme wèntí suíshí kāikǒu, hǎo ba?", "앞으로 치닝에 오시면 무슨 일이든 언제든 말씀하세요."], ["168-6", "也希望你们经常在北京的，多替我照顾照顾路队。", "yě xīwàng nǐmen jīngcháng zài Běijīng de, duō tì wǒ zhàogù zhàogù Lù duì.", "그리고 베이징에 계신 분들이 루 대장 좀 많이 챙겨 주세요."], ["169-1", "那当然了，滴水之恩，涌泉相报，更别说路队帮了咱们这么大忙。", "nà dāngrán le, dī shuǐ zhī ēn, yǒng quán xiāng bào, gèng biéshuō Lù duì bāng le zánmen zhème dà máng.", "당연하죠. 작은 은혜도 크게 갚아야 하는데, 루 대장님은 이렇게 큰 도움을 주셨잖아요."], ["169-2", "以后我们能帮的肯定帮。", "yǐhòu wǒmen néng bāng de kěndìng bāng.", "앞으로 도울 수 있는 건 꼭 도울게요."], ["170-1", "必须的。", "bìxū de.", "당연하죠."], ["170-2", "只要路队开口，随叫随到。", "zhǐyào Lù duì kāikǒu, suí jiào suí dào.", "루 대장님이 부르시면 언제든 달려갈게요."], ["170-3", "谢谢啊大家。", "xièxie a dàjiā.", "다들 고마워요."], ["170-4", "哎，对了，你们四个人是开一辆车来的吧？", "āi, duì le, nǐmen sì ge rén shì kāi yí liàng chē lái de ba?", "아, 그런데 네 분이 차 한 대로 오셨죠?"], ["170-5", "路队送送吧，四个人一辆车太挤，不安全。", "Lù duì sòngsong ba, sì ge rén yí liàng chē tài jǐ, bù ānquán.", "루 대장이 좀 태워 줘. 넷이 한 차는 너무 좁아서 위험해."], ["171-1", "会不会太麻烦了？", "huì bu huì tài máfan le?", "너무 폐 아닐까요?"], ["171-2", "不麻烦。", "bù máfan.", "괜찮아요."], ["171-3", "阿姨，我们住在西面，你们住在东面，不太顺路。", "āyí, wǒmen zhù zài xīmian, nǐmen zhù zài dōngmian, bú tài shùnlù.", "이모, 우리는 서쪽에 살고 이모들은 동쪽이라 방향이 달라요."], ["171-4", "但是这才能显示出主人的诚意嘛。", "dànshì zhè cái néng xiǎnshì chū zhǔrén de chéngyì ma.", "그래도 그래야 주인의 성의가 보이죠."], ["171-5", "那我和路队先去停车场取车，你们等会儿啊。", "nà wǒ hé Lù duì xiān qù tíngchēchǎng qǔ chē, nǐmen děng huìr a.", "그럼 저랑 루 대장님이 먼저 주차장 가서 차 가져올게요, 잠깐 기다려요."], ["171-6", "你跟我一块儿呀，不然我非得被他冻死不可。", "nǐ gēn wǒ yíkuàir ya, bùrán wǒ fēiděi bèi tā dòngsǐ bùkě.", "너도 같이 가, 안 그러면 저 사람 때문에 얼어 죽겠어."], ["171-7", "我在这儿等你们。", "wǒ zài zhèr děng nǐmen.", "난 여기서 기다릴게."], ["171-8", "不行，外面好冷，陪我一块儿走。", "bù xíng, wàimian hǎo lěng, péi wǒ yíkuàir zǒu.", "안 돼, 밖이 너무 추워, 같이 가."], ["171-9", "路队，我车在那边儿，你呢？", "Lù duì, wǒ chē zài nàbianr, nǐ ne?", "루 대장님, 제 차는 저쪽인데 대장님은요?"], ["172", "那边儿。", "nàbianr.", "저쪽이요."], ["173-1", "那不远。", "nà bù yuǎn.", "그럼 멀지 않네요."], ["173-2", "爸爸，我已经用那个叔叔的手机报警了。", "bàba, wǒ yǐjīng yòng nàge shūshu de shǒujī bàojǐng le.", "아빠, 저 그 아저씨 휴대폰으로 벌써 신고했어요."], ["174", "干得不错。", "gàn de búcuò.", "잘했어."], ["175", "没怕吧？", "méi pà ba?", "안 무서웠어?"], ["176", "我用衣服盖住你，是怕吓到你，没想到你完全没有领会到精神，自己拽下来看了个全程。", "wǒ yòng yīfu gàizhù nǐ, shì pà xiàdào nǐ, méi xiǎngdào nǐ wánquán méiyǒu lǐnghuì dào jīngshén, zìjǐ zhuài xiàlai kàn le ge quánchéng.", "옷으로 덮은 건 놀랄까 봐서였는데, 넌 그 뜻은 전혀 모르고 직접 벗겨 내고 처음부터 끝까지 다 봤구나."], ["177", "你流血了。", "nǐ liú xiě le.", "너 피 난다."], ["178", "刘所，又见面了。", "Liú suǒ, yòu jiànmiàn le.", "류 소장님, 또 뵙네요."], ["179", "这些交给你了，偷车的。", "zhèxiē jiāo gěi nǐ le, tōu chē de.", "이 사람들 넘길게요, 차 도둑들이에요."], ["180-1", "好，多谢你们。", "hǎo, duōxiè nǐmen.", "네, 고마워요."], ["180-2", "问清楚了，就是之前偷车那帮人的朋友，他们恰好也在这儿吃饭，一眼就认出归晓的车了，想替被抓的朋友出口气，没想到碰到我们了。", "wèn qīngchu le, jiùshì zhīqián tōu chē nà bāng rén de péngyou, tāmen qiàhǎo yě zài zhèr chīfàn, yì yǎn jiù rèn chū Guī Xiǎo de chē le, xiǎng tì bèi zhuā de péngyou chū kǒu qì, méi xiǎngdào pèngdào wǒmen le.", "알아봤더니 전에 차 훔친 일당의 친구들이었어요. 마침 여기서 밥 먹다가 구이샤오 차를 한눈에 알아보고, 잡혀간 친구 대신 분풀이하려다 우리를 만난 거죠."], ["180-3", "路队这一下给我抓了十三个人，不得请我和路队来顿大餐啊？", "Lù duì zhè yíxià gěi wǒ zhuā le shísān ge rén, bù děi qǐng wǒ hé Lù duì lái dùn dàcān a?", "루 대장 덕에 한 번에 13명을 잡았으니 저랑 루 대장한테 한턱 크게 내야겠죠?"], ["180-4", "一定。", "yídìng.", "꼭요."], ["180-5", "警队食堂放开了吃，呵呵。", "jǐngduì shítáng fàngkāi le chī, hēhē.", "경찰 식당에서 실컷 드세요, 하하."], ["180-6", "哎呀，你们那辆车呀，真该送面锦旗，节省咱们的警力，那也为国家节省了资源哪。", "āiyā, nǐmen nà liàng chē ya, zhēn gāi sòng miàn jǐnqí, jiéshěng zánmen de jǐnglì, nà yě wèi guójiā jiéshěng le zīyuán na.", "아이고, 그 차한테 감사 깃발이라도 줘야겠어요. 경찰 인력도 아끼고 나라 자원도 아꼈으니까요."], ["180-7", "给您添麻烦了。", "gěi nín tiān máfan le.", "폐를 끼쳤네요."], ["180-8", "哎，不麻烦，高兴着哪。", "āi, bù máfan, gāoxìngzhe na.", "아니에요, 기쁘기만 한걸요."], ["180-9", "刚才有个报案的小孩儿是哪位啊？", "gāngcái yǒu ge bào'àn de xiǎoháir shì nǎ wèi a?", "아까 신고한 꼬마는 누구예요?"], ["180-10", "我儿子。", "wǒ érzi.", "제 아들이에요."], ["180-11", "呵呵，老规矩，老规矩，回去跟您做个笔录。", "hēhē, lǎo guīju, lǎo guīju, huíqu gēn nín zuò ge bǐlù.", "하하, 늘 하던 대로 돌아가서 진술서 좀 써 주세요."], ["181", "你开蔡雅雅的车送小楠回去，我开车送她们。", "nǐ kāi Cài Yǎyǎ de chē sòng Xiǎonán huíqu, wǒ kāichē sòng tāmen.", "넌 차이야야 차로 샤오난 데려다주고, 난 저 사람들 태워다 줄게."], ["182", "我想跟着路叔叔。", "wǒ xiǎng gēnzhe Lù shūshu.", "저 루 삼촌 따라갈래요."], ["183", "现在知道是路叔叔了啊？", "xiànzài zhīdào shì Lù shūshu le a?", "이제야 루 삼촌인 줄 알겠어?"], ["184-1", "你要让我叫你爸，我觉得也没意见。", "nǐ yào ràng wǒ jiào nǐ bà, wǒ juéde yě méi yìjiàn.", "아빠라고 부르라고 해도 난 상관없어요."], ["184-2", "嗯？怎么，两个爸不行啊？", "ǹg? zěnme, liǎng ge bà bù xíng a?", "응? 왜요, 아빠 둘이면 안 돼요?"], ["184-3", "路队，谢谢啦。", "Lù duì, xièxie la.", "루 대장님, 고마워요."], ["185", "走。", "zǒu.", "가자."], ["186", "归晓阿姨，别生气了，路叔叔就这样，对谁都一样。", "Guī Xiǎo āyí, bié shēngqì le, Lù shūshu jiù zhèyàng, duì shéi dōu yíyàng.", "구이샤오 이모, 화내지 마세요. 루 삼촌은 원래 그래요, 누구한테나 똑같아요."], ["187", "不生气，过去早习惯了。", "bù shēngqì, guòqù zǎo xíguàn le.", "화 안 났어, 예전에 이미 익숙해졌어."]];
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("guiro1_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("guiro1_" + k, JSON.stringify(v)); } catch (e) {} }
+};
+const PER = 10, RANGE = 30;
+const state = {
+  mode: store.get("mode", "ko"), view: store.get("view", "list"), range: store.get("range", "all"),
+  page: store.get("page", 1), idx: store.get("idx", 0), hideDone: store.get("hideDone", true), shuffle: false, order: null, shown: false
+};
+const DONE = new Set(store.get("done", []));
+function saveDone() { store.set("done", [...DONE]); }
+const items = DATA.map((r, i) => ({ i, no: r[0], n: parseInt(r[0], 10), cn: r[1], py: r[2], ko: r[3] }));
+const ASK = "\n\n1. 문법\n2. 단어";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function buildRange() {
+  let h = '<option value="all">전체 (1–187번 대사)</option>';
+  for (let s = 1; s <= 187; s += RANGE) { const e = Math.min(s + RANGE - 1, 187); h += '<option value="' + s + '-' + e + '">' + s + "–" + e + "번 대사</option>"; }
+  $("rangeSel").innerHTML = h;
+  $("rangeSel").value = state.range;
+  if ($("rangeSel").value !== state.range) { state.range = "all"; $("rangeSel").value = "all"; }
+}
+function inRange() {
+  if (state.range === "all") return items;
+  const [s, e] = state.range.split("-").map(Number);
+  return items.filter(it => it.n >= s && it.n <= e);
+}
+function base() {
+  const r = inRange();
+  return state.hideDone ? r.filter(it => !DONE.has(it.no)) : r;
+}
+function list() {
+  const b = base();
+  if (!state.shuffle) return b;
+  if (!state.order || state.order.key !== state.range + state.hideDone) {
+    const a = b.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    state.order = { key: state.range + state.hideDone, arr: a };
+  }
+  return state.order.arr.filter(it => !state.hideDone || !DONE.has(it.no));
+}
+// mode에 따라 가릴 부분
+function hideCls(part) {
+  if (state.mode === "ko") return part === "cn" || part === "py";
+  if (state.mode === "cn") return part === "ko";
+  return false;
+}
+function block(it, revealed) {
+  const h = p => (!revealed && hideCls(p)) ? " hidden" : "";
+  return '<div class="head"><span class="left"><button class="no" type="button" data-c="' + it.i + '">' + it.no + '</button>' +
+    '<a class="meta" data-c="' + it.i + '" href="https://www.meta.ai/?q=' + encodeURIComponent(it.cn + ASK) + '" target="_blank" rel="noopener">meta</a></span><span class="btns"><button class="say" type="button" data-i="' + it.i + '">🔊 듣기</button>' +
+    (DONE.has(it.no) ? '<button class="done on" type="button" data-d="' + it.i + '">↩ 다시 외우기</button>' : '<button class="done" type="button" data-d="' + it.i + '">✅ 외웠음</button>') +
+    "</span></div>" +
+    '<div class="cn' + h("cn") + '">' + esc(it.cn) + '</div>' +
+    '<div class="py' + h("py") + '">' + esc(it.py) + '</div>' +
+    '<div class="ko' + h("ko") + '">' + esc(it.ko) + '</div>' +
+    (!revealed && state.mode !== "all" ? '<div class="peek">👆 누르면 정답이 보여요</div>' : "");
+}
+function save() { ["mode", "view", "range", "page", "idx", "hideDone"].forEach(k => store.set(k, state[k])); }
+
+function render() {
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
+  document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === state.view));
+  $("shuffleBtn").classList.toggle("on", state.shuffle);
+  const r = inRange(), dn = r.filter(it => DONE.has(it.no)).length;
+  $("doneBtn").textContent = (state.hideDone ? "🙈 외운 것 가리는 중" : "👀 외운 것 보는 중") + " (" + dn + "/" + r.length + ")";
+  $("doneBtn").classList.toggle("on", state.hideDone);
+  const L = list();
+  if (!L.length) {
+    $("main").innerHTML = '<div class="empty">🎉 이 범위의 문장을 모두 외웠어요!<br>“외운 것 가리는 중” 버튼을 누르면 다시 볼 수 있어요.</div>';
+  } else if (state.view === "list") renderList(L); else renderCard(L);
+  save();
+}
+function renderList(L) {
+  const pages = Math.max(1, Math.ceil(L.length / PER));
+  state.page = Math.min(Math.max(1, state.page), pages);
+  const slice = L.slice((state.page - 1) * PER, state.page * PER);
+  let h = '<div class="info"><span>총 ' + L.length + '문장</span><span>' + state.page + " / " + pages + ' 페이지</span></div>';
+  h += slice.map(it => '<article class="item' + (state.mode !== "all" ? " hide" : "") + (DONE.has(it.no) ? " isdone" : "") + '" data-i="' + it.i + '">' + block(it, false) + "</article>").join("");
+  h += pager(pages);
+  $("main").innerHTML = h;
+}
+function pager(pages) {
+  if (pages <= 1) return "";
+  const cur = state.page, set = new Set([1, pages, cur - 1, cur, cur + 1]);
+  const nums = [...set].filter(p => p >= 1 && p <= pages).sort((a, b) => a - b);
+  let h = '<div class="pager"><button data-p="' + (cur - 1) + '"' + (cur === 1 ? " disabled" : "") + ">‹ 이전</button>";
+  let prev = 0;
+  nums.forEach(p => { if (p - prev > 1) h += '<span class="dots">…</span>'; h += '<button data-p="' + p + '"' + (p === cur ? ' class="cur"' : "") + ">" + p + "</button>"; prev = p; });
+  return h + '<button data-p="' + (cur + 1) + '"' + (cur === pages ? " disabled" : "") + ">다음 ›</button></div>";
+}
+function renderCard(L) {
+  state.idx = Math.min(Math.max(0, state.idx), L.length - 1);
+  const it = L[state.idx];
+  const revealed = state.shown || state.mode === "all";
+  let h = '<div class="info"><span>' + (state.idx + 1) + " / " + L.length + '</span><span>← → 키로 이동, 스페이스로 정답</span></div>';
+  h += '<div class="prog"><i style="width:' + ((state.idx + 1) / L.length * 100) + '%"></i></div>';
+  h += '<article class="item card' + (revealed ? "" : " hide") + (DONE.has(it.no) ? " isdone" : "") + '" data-card="1">' + block(it, revealed) + "</article>";
+  h += '<div class="nav"><button id="prevB" type="button">‹ 이전</button>' +
+       (revealed ? '<button class="main" id="nextB" type="button">다음 ›</button>' : '<button class="main" id="showB" type="button">정답 보기</button>') + "</div>";
+  $("main").innerHTML = h;
+}
+function move(d) {
+  const L = list();
+  state.idx = Math.min(Math.max(0, state.idx + d), L.length - 1);
+  state.shown = false; render();
+}
+
+let zhVoice = null;
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices();
+  zhVoice = vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text) {
+  if (!("speechSynthesis" in window)) { alert("이 브라우저는 읽어 주기를 지원하지 않아요."); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[（）()]/g, ""));
+  u.lang = "zh-CN"; u.rate = 0.85; if (zhVoice) u.voice = zhVoice;
+  speechSynthesis.speak(u);
+}
+
+$("modeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.mode = b.dataset.m; state.shown = false; render(); });
+$("viewSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.view = b.dataset.v; state.shown = false; render(); });
+$("rangeSel").addEventListener("change", e => { state.range = e.target.value; state.page = 1; state.idx = 0; state.order = null; state.shown = false; render(); });
+$("doneBtn").addEventListener("click", () => { state.hideDone = !state.hideDone; state.page = 1; state.idx = 0; state.shown = false; render(); });
+$("shuffleBtn").addEventListener("click", () => { state.shuffle = !state.shuffle; state.order = null; state.page = 1; state.idx = 0; state.shown = false; render(); });
+$("main").addEventListener("click", e => {
+  const say = e.target.closest(".say");
+  if (say) { speak(items[+say.dataset.i].cn); return; }
+  const cp = e.target.closest(".no, .meta");
+  if (cp) { copyText(items[+cp.dataset.c].cn + ASK, cp); return; }
+  const db = e.target.closest(".done");
+  if (db) {
+    const it = items[+db.dataset.d];
+    if (DONE.has(it.no)) DONE.delete(it.no); else DONE.add(it.no);
+    saveDone();
+    if (state.view === "card") state.shown = false;
+    render();
+    return;
+  }
+  const pb = e.target.closest(".pager button");
+  if (pb) { if (pb.disabled) return; state.page = +pb.dataset.p; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (e.target.closest("#prevB")) { move(-1); return; }
+  if (e.target.closest("#nextB")) { move(1); return; }
+  if (e.target.closest("#showB") || e.target.closest("[data-card]")) {
+    if (state.mode !== "all") { state.shown = !state.shown; render(); }
+    return;
+  }
+  const art = e.target.closest(".item");
+  if (art && state.mode !== "all") {
+    const open = art.classList.toggle("hide");
+    art.querySelectorAll(".cn,.py,.ko").forEach(el => {
+      const p = el.classList.contains("cn") ? "cn" : el.classList.contains("py") ? "py" : "ko";
+      el.classList.toggle("hidden", open && hideCls(p));
+    });
+  }
+});
+document.addEventListener("keydown", e => {
+  if (state.view !== "card" || e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") move(1);
+  else if (e.key === "ArrowLeft") move(-1);
+  else if (e.key === " ") { e.preventDefault(); if (state.mode !== "all") { if (state.shown) move(1); else { state.shown = true; render(); } } }
+});
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1500);
+}
+async function copyText(text, el) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy"); ta.remove();
+    } catch (e2) { ok = false; }
+  }
+  if (ok) { el.classList.add("copied"); setTimeout(() => el.classList.remove("copied"), 700); toast("✅ 복사됐어요"); }
+  else toast("복사가 안 됐어요 — 문장을 길게 눌러 복사해 주세요");
+}
+buildRange();
+render();
+</script>
+</body>
+</html>
